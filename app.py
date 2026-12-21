@@ -11,7 +11,7 @@ from huggingface_hub import hf_hub_download
 from transformers import AutoTokenizer, AutoConfig, AutoModel
 
 # ============================================================
-# IndoSarcasm Detector | Data Science Project
+# IndoSarcasm Detector | Data Science
 # Arsitektur mengikuti Notebook 03.
 # ============================================================
 
@@ -41,7 +41,7 @@ html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
 .stApp { background:linear-gradient(180deg,#F4F7FA 0%,#FFFFFF 70%); color:var(--ink); }
 .block-container {
  max-width:none !important; width:100% !important;
- padding:3.8rem clamp(1.1rem,4.2vw,5rem) 3rem !important;
+ padding:2.4rem clamp(1.2rem,3vw,3.2rem) 2.5rem !important;
 }
 [data-testid="stSidebar"] { background:#102B3A; border-right:1px solid #244454; }
 [data-testid="stSidebar"] * { color:#EDF4F7; }
@@ -57,7 +57,7 @@ p, label, .stMarkdown { color:#34495A; }
 /* Header */
 .project-bar {
  display:flex; align-items:center; justify-content:space-between; gap:1rem;
- margin:0 0 1.15rem; padding:.2rem .15rem;
+ margin:0 0 .85rem; padding:.15rem .1rem;
 }
 .project-label {
  display:inline-flex; align-items:center; gap:.55rem;
@@ -70,7 +70,7 @@ p, label, .stMarkdown { color:#34495A; }
 .hero {
  position:relative; overflow:hidden; width:100%;
  background:linear-gradient(112deg,#102F43 0%,#135D65 57%,#168477 100%);
- padding:clamp(2rem,4vw,3.5rem); border-radius:26px;
+ padding:clamp(1.8rem,3.4vw,2.8rem); border-radius:24px;
  color:white; margin-bottom:1.5rem;
  box-shadow:0 18px 45px rgba(16,47,67,.15);
 }
@@ -246,7 +246,7 @@ def section_header(kicker, title, description):
 st.markdown("""
 <div class="project-bar">
   <div class="project-label"><span class="project-dot"></span> DATA SCIENCE</div>
-  <div class="project-meta">Data Science · Bahasa Indonesia</div>
+  <div class="project-meta">INDONESIAN SARCASM DETECTOR</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -286,22 +286,19 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     st.markdown("---")
-    st.markdown("**METRIK EVALUASI**")
+    st.markdown("**METRIK MODEL**")
     if eval_score is not None:
         st.metric("Macro-F1", f"{float(eval_score):.4f}")
     else:
         st.caption("Metrik evaluasi tidak tersedia pada metadata.")
     st.markdown("---")
-    st.caption("Klasifikasi teks bahasa Indonesia")
-    st.caption("Inferensi model dijalankan pada server.")
 
 st.markdown("""
 <div class="hero">
-  <div class="hero-kicker">DATA SCIENCE · BAHASA INDONESIA</div>
+  <div class="hero-kicker">DATA SCIENCE</div>
   <h1>Kenali sarkasme<br>di balik sebuah kalimat.</h1>
-  <p>Analisis teks berbahasa Indonesia menggunakan model IndoBERT yang telah melalui
-  proses fine-tuning untuk mengklasifikasikan indikasi sarkasme dan non-sarkasme.</p>
-  <span class="hero-chip">INDOBERT · BINARY TEXT CLASSIFICATION</span>
+  <p>Deteksi sarkasme pada teks berbahasa Indonesia menggunakan model IndoBERT.</p>
+  <span class="hero-chip">INDOBERT · KLASIFIKASI TEKS</span>
 </div>
 """, unsafe_allow_html=True)
 
@@ -314,7 +311,7 @@ with tab_text:
     section_header(
         "TEXT CLASSIFICATION",
         "Analisis sebuah kalimat",
-        "Masukkan teks berbahasa Indonesia untuk mengetahui hasil klasifikasi model."
+        "Masukkan kalimat untuk melihat hasil klasifikasi."
     )
     left, right = st.columns([1.5, 0.8], gap="large")
     with left:
@@ -398,7 +395,7 @@ with tab_csv:
     section_header(
         "BATCH CLASSIFICATION",
         "Analisis banyak teks sekaligus",
-        "Unggah file CSV, pilih kolom teks, kemudian proses dan unduh hasil klasifikasi."
+        "Unggah CSV, pilih kolom teks, lalu proses hasil klasifikasi."
     )
     uploaded = st.file_uploader("Unggah file CSV", type=["csv"], help="File CSV harus memiliki kolom berisi teks.")
     if uploaded is not None:
@@ -444,15 +441,14 @@ with tab_info:
     section_header(
         "INFORMASI SISTEM",
         "Tentang IndoSarcasm Detector",
-        "Gambaran singkat sistem klasifikasi dan teknologi yang digunakan."
+        "Ringkasan fungsi dan teknologi yang digunakan."
     )
     st.markdown("""
     <div class="panel">
       <h3 style="margin-top:0;">IndoSarcasm Detector</h3>
       <p style="color:#637987;line-height:1.75;">
-      IndoSarcasm Detector merupakan aplikasi klasifikasi teks untuk mengidentifikasi
-      indikasi sarkasme dalam bahasa Indonesia. Sistem menggunakan IndoBERT yang telah
-      melalui proses fine-tuning dan menghasilkan dua kategori klasifikasi.
+      IndoSarcasm Detector mengklasifikasikan teks berbahasa Indonesia ke dalam dua kategori,
+      yaitu sarkasme dan non-sarkasme, menggunakan model IndoBERT.
       </p>
     </div>
     """, unsafe_allow_html=True)
