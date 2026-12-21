@@ -14,7 +14,7 @@ from transformers import AutoTokenizer, AutoModel
 
 
 # ============================================================
-# KONFIGURASI
+# 1. CONFIGURATION
 # ============================================================
 
 MODEL_REPO = "Dunasi4139/indo-sarcasm-indobert"
@@ -34,24 +34,19 @@ st.set_page_config(
 
 
 # ============================================================
-# HUGGING FACE ACCESS
+# 2. HUGGING FACE CONFIGURATION
 # ============================================================
 
 def get_hf_token():
-    """
-    Mengambil token dari Streamlit Secrets.
-    Jika repository public, token boleh tidak tersedia.
-    """
+
     try:
         return st.secrets.get("HF_TOKEN", None)
+
     except Exception:
         return os.environ.get("HF_TOKEN")
 
 
 def download_model_files():
-    """
-    Mengunduh checkpoint dan metadata dari Hugging Face.
-    """
 
     token = get_hf_token()
 
@@ -67,12 +62,15 @@ def download_model_files():
         token=token
     )
 
-    return Path(checkpoint_path), Path(metadata_path)
+    return (
+        Path(checkpoint_path),
+        Path(metadata_path)
+    )
 
 
 # ============================================================
-# ARSITEKTUR MODEL
-# Harus sama dengan Notebook 03
+# 3. MODEL ARCHITECTURE
+# Sama dengan IndoBERTForSarcasm pada Notebook 03
 # ============================================================
 
 class IndoBERTForSarcasm(nn.Module):
@@ -83,18 +81,23 @@ class IndoBERTForSarcasm(nn.Module):
         projection_dim=128,
         dropout=0.1
     ):
+
         super().__init__()
 
         self.encoder = AutoModel.from_pretrained(
             model_name,
-            use_kernels=False
+            use_kernels=False,
+            use_safetensors=False
         )
 
         hidden = self.encoder.config.hidden_size
 
         self.dropout = nn.Dropout(dropout)
 
-        self.classifier = nn.Linear(hidden, 2)
+        self.classifier = nn.Linear(
+            hidden,
+            2
+        )
 
         self.projection = nn.Sequential(
             nn.Linear(hidden, hidden),
@@ -135,17 +138,23 @@ class IndoBERTForSarcasm(nn.Module):
 
 
 # ============================================================
-# LOAD MODEL
+# 4. LOAD CHECKPOINT
 # ============================================================
 
-@st.cache_resource(show_spinner="Mengunduh dan memuat IndoBERT...")
+@st.cache_resource(show_spinner="Memuat model IndoBERT...")
+
 def load_checkpoint():
 
-    # Download checkpoint dari Hugging Face
+    # Download model dan metadata
     checkpoint_path, metadata_path = download_model_files()
 
     # Baca metadata
-    with open(metadata_path, "r", encoding="utf-8") as f:
+    with open(
+        metadata_path,
+        "r",
+        encoding="utf-8"
+    ) as f:
+
         meta = json.load(f)
 
     model_name = meta.get(
@@ -153,43 +162,54 @@ def load_checkpoint():
         "indobenchmark/indobert-base-p1"
     )
 
+    projection_dim = int(
+        meta.get("projection_dim", 128)
+    )
+
+    dropout = float(
+        meta.get("dropout", 0.1)
+    )
+
+    max_length = int(
+        meta.get("max_length", 128)
+    )
+
     # Load tokenizer
     tokenizer = AutoTokenizer.from_pretrained(
         model_name
     )
 
-    # Buat arsitektur model
+    # Buat model
     model = IndoBERTForSarcasm(
         model_name=model_name,
-        projection_dim=int(
-            meta.get("projection_dim", 128)
-        ),
-        dropout=float(
-            meta.get("dropout", 0.1)
-        )
+        projection_dim=projection_dim,
+        dropout=dropout
     )
 
-    # Load checkpoint
+    # Load checkpoint legacy
+    # Hanya gunakan weights_only=False untuk checkpoint
+    # yang berasal dari training sendiri dan dipercaya.
     state = torch.load(
         checkpoint_path,
         map_location="cpu",
-        weights_only=True
+        weights_only=False
     )
+
+    # Jika checkpoint dibungkus dalam dictionary
+    if isinstance(state, dict) and "state_dict" in state:
+        state = state["state_dict"]
 
     model.load_state_dict(
         state,
         strict=True
     )
 
-    # Server Streamlit Cloud menggunakan CPU
+    # Streamlit Cloud menggunakan CPU
     device = torch.device("cpu")
 
     model.to(device)
-    model.eval()
 
-    max_length = int(
-        meta.get("max_length", 128)
-    )
+    model.eval()
 
     return (
         tokenizer,
@@ -201,7 +221,7 @@ def load_checkpoint():
 
 
 # ============================================================
-# INFERENCE
+# 5. INFERENCE FUNCTION
 # ============================================================
 
 def infer(
@@ -235,8 +255,8 @@ def infer(
         )
 
         enc = {
-            k: v.to(device)
-            for k, v in enc.items()
+            key: value.to(device)
+            for key, value in enc.items()
         }
 
         with torch.inference_mode():
@@ -250,21 +270,35 @@ def infer(
 
         for text, prob in zip(chunk, probs):
 
-            pred = int(prob.argmax().item())
+            pred = int(
+                prob.argmax().item()
+            )
 
             rows.append({
+
                 "teks": text,
+
                 "prediksi": LABELS[pred],
-                "confidence": float(prob[pred]),
-                "prob_non_sarkasme": float(prob[0]),
-                "prob_sarkasme": float(prob[1])
+
+                "confidence": float(
+                    prob[pred]
+                ),
+
+                "prob_non_sarkasme": float(
+                    prob[0]
+                ),
+
+                "prob_sarkasme": float(
+                    prob[1]
+                )
+
             })
 
     return pd.DataFrame(rows)
 
 
 # ============================================================
-# SIDEBAR DAN LOAD MODEL
+# 6. SIDEBAR
 # ============================================================
 
 st.sidebar.title("IndoSarcasm")
@@ -280,36 +314,48 @@ st.sidebar.write(
 )
 
 st.sidebar.write(
-    "**Dataset sumber:** Twitter"
+    "**Dataset sumber: Twitter**"
 )
 
 st.sidebar.write(
-    "**Repository:** Hugging Face"
+    "**Repository: Hugging Face**"
 )
+
+
+# ============================================================
+# 7. LOAD MODEL
+# ============================================================
 
 try:
 
-    tokenizer, model, device, max_length, meta = (
-        load_checkpoint()
-    )
+    (
+        tokenizer,
+        model,
+        device,
+        max_length,
+        meta
+    ) = load_checkpoint()
 
 except Exception as exc:
 
     st.error(
-        "Gagal mengunduh atau memuat checkpoint IndoBERT."
+        "Gagal memuat model IndoBERT."
     )
 
     st.error(
-        "Pastikan repository Hugging Face dan nama file checkpoint benar."
+        "Periksa repository Hugging Face, "
+        "token akses, dan format checkpoint."
     )
 
-    st.exception(exc)
+    with st.expander("Detail error"):
+
+        st.exception(exc)
 
     st.stop()
 
 
 # ============================================================
-# INFORMASI MODEL
+# 8. MODEL INFORMATION
 # ============================================================
 
 st.sidebar.write(
@@ -328,8 +374,8 @@ if meta.get("validation_macro_f1") is not None:
     )
 
 st.sidebar.caption(
-    "Skor validation bukan skor test. "
-    "Model final akan dipilih setelah seluruh eksperimen selesai."
+    "Validation Macro-F1 bukan skor test. "
+    "Model final ditentukan setelah seluruh eksperimen selesai."
 )
 
 st.sidebar.markdown("---")
@@ -344,7 +390,7 @@ st.sidebar.caption(
 
 
 # ============================================================
-# HALAMAN UTAMA
+# 9. MAIN PAGE
 # ============================================================
 
 st.title(
@@ -362,24 +408,27 @@ st.info(
 )
 
 st.caption(
-    f"Checkpoint: {MODEL_REPO} · "
-    f"Max length: {max_length}"
+    f"Checkpoint: {MODEL_REPO} · Max length: {max_length}"
 )
 
 
 # ============================================================
-# TABS
+# 10. TABS
 # ============================================================
 
 tab_text, tab_csv, tab_info = st.tabs([
+
     "✍️ Prediksi Teks",
+
     "📄 Prediksi CSV",
+
     "ℹ️ Tentang"
+
 ])
 
 
 # ============================================================
-# TAB 1: PREDIKSI TEKS
+# 11. TEXT PREDICTION
 # ============================================================
 
 with tab_text:
@@ -389,18 +438,26 @@ with tab_text:
     )
 
     text = st.text_area(
+
         "Masukkan teks bahasa Indonesia",
+
         height=140,
+
         placeholder=(
             "Contoh: Wah, cepat sekali pelayanannya, "
             "saya sampai menunggu dua jam."
         )
+
     )
 
     if st.button(
+
         "Analisis Teks",
+
         type="primary",
+
         disabled=not text.strip()
+
     ):
 
         with st.spinner(
@@ -408,23 +465,35 @@ with tab_text:
         ):
 
             result = infer(
+
                 [text],
+
                 tokenizer,
+
                 model,
+
                 device,
+
                 max_length
+
             ).iloc[0]
 
-        c1, c2 = st.columns(2)
+        col1, col2 = st.columns(2)
 
-        c1.metric(
+        col1.metric(
+
             "Hasil klasifikasi",
+
             result["prediksi"]
+
         )
 
-        c2.metric(
+        col2.metric(
+
             "Confidence",
+
             f"{result['confidence']:.2%}"
+
         )
 
         if result["prediksi"] == "Sarkasme":
@@ -444,29 +513,34 @@ with tab_text:
         )
 
         st.progress(
+
             float(result["prob_non_sarkasme"]),
+
             text=(
                 "Non-Sarkasme: "
                 f"{result['prob_non_sarkasme']:.2%}"
             )
+
         )
 
         st.progress(
+
             float(result["prob_sarkasme"]),
+
             text=(
                 "Sarkasme: "
                 f"{result['prob_sarkasme']:.2%}"
             )
+
         )
 
         st.caption(
-            "Confidence softmax bukan jaminan "
-            "bahwa prediksi selalu benar."
+            "Confidence softmax bukan jaminan bahwa prediksi selalu benar."
         )
 
 
 # ============================================================
-# TAB 2: PREDIKSI CSV
+# 12. CSV PREDICTION
 # ============================================================
 
 with tab_csv:
@@ -476,8 +550,11 @@ with tab_csv:
     )
 
     uploaded = st.file_uploader(
+
         "Unggah CSV",
+
         type=["csv"]
+
     )
 
     if uploaded is not None:
@@ -487,11 +564,14 @@ with tab_csv:
             df = pd.read_csv(uploaded)
 
             st.dataframe(
+
                 df.head(10),
+
                 use_container_width=True
+
             )
 
-            if not len(df):
+            if len(df) == 0:
 
                 st.warning(
                     "CSV tidak memiliki baris data."
@@ -500,54 +580,85 @@ with tab_csv:
             else:
 
                 col = st.selectbox(
+
                     "Pilih kolom teks",
+
                     df.columns.tolist()
+
                 )
 
                 if st.button(
+
                     "Analisis CSV",
+
                     type="primary"
+
                 ):
 
                     with st.spinner(
+
                         f"Menganalisis {len(df):,} baris..."
+
                     ):
 
                         pred = infer(
+
                             df[col].fillna("").astype(str).tolist(),
+
                             tokenizer,
+
                             model,
+
                             device,
+
                             max_length
+
                         )
 
                     output = df.copy()
 
                     for key in [
+
                         "prediksi",
+
                         "confidence",
+
                         "prob_non_sarkasme",
+
                         "prob_sarkasme"
+
                     ]:
 
                         output[key] = pred[key]
 
                     st.success(
+
                         f"{len(output):,} teks selesai dianalisis."
+
                     )
 
                     st.dataframe(
+
                         output,
+
                         use_container_width=True
+
                     )
 
                     st.download_button(
+
                         "Unduh hasil CSV",
+
                         output.to_csv(
+
                             index=False
+
                         ).encode("utf-8-sig"),
+
                         "hasil_prediksi_indosarcasm.csv",
+
                         "text/csv"
+
                     )
 
         except Exception as exc:
@@ -558,7 +669,7 @@ with tab_csv:
 
 
 # ============================================================
-# TAB 3: INFORMASI
+# 13. ABOUT
 # ============================================================
 
 with tab_info:
@@ -572,15 +683,15 @@ with tab_info:
     - Label `0`: Non-Sarkasme.
     - Label `1`: Sarkasme.
     - Checkpoint awal: IndoBERT CE Twitter, seed 42.
-    - Model diunduh dari Hugging Face Hub.
-    - Model final akan ditetapkan setelah seluruh eksperimen selesai.
+    - Checkpoint diunduh dari Hugging Face Hub.
+    - Model final ditetapkan setelah seluruh eksperimen selesai.
     - Nilai validation tidak boleh diperlakukan sebagai hasil evaluasi test.
     """)
 
     st.markdown("---")
 
     st.write(
-        "**Sumber model:**"
+        "**Repository model:**"
     )
 
     st.markdown(
