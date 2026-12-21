@@ -1,4 +1,3 @@
-
 streamlit
 torch
 transformers
@@ -6,3 +5,4 @@ pandas
 numpy
 scikit-learn
 safetensors
+huggingface_hub
