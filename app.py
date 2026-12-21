@@ -306,29 +306,44 @@ header[data-testid="stHeader"] * {
 /* ----------------------------- Tabs ----------------------------- */
 .stTabs [data-baseweb="tab-list"] {
   gap: 0.5rem;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0.2rem;
+  border-bottom: 2px solid #E2E8F0 !important;
+  padding-bottom: 0;
   margin-bottom: 1rem;
 }
+.stTabs [data-baseweb="tab-border"] {
+  background-color: #E2E8F0 !important;
+}
+.stTabs button[data-baseweb="tab"],
 .stTabs [data-baseweb="tab"] {
   background: transparent !important;
-  color: #475569 !important;
+  color: #334155 !important;
   border-radius: 10px 10px 0 0;
   padding: 0.65rem 1.05rem !important;
   font-weight: 600 !important;
   font-size: 0.92rem !important;
   border: none !important;
+  opacity: 1 !important;
 }
-.stTabs [data-baseweb="tab"] p {
-  color: #475569 !important;
+.stTabs button[data-baseweb="tab"] *,
+.stTabs [data-baseweb="tab"] *,
+.stTabs [data-baseweb="tab"] p,
+.stTabs [data-baseweb="tab"] div,
+.stTabs [data-baseweb="tab"] span {
+  color: #334155 !important;
+  opacity: 1 !important;
   font-weight: 600 !important;
 }
+.stTabs button[data-baseweb="tab"]:hover *,
 .stTabs [data-baseweb="tab"]:hover p {
   color: #0F172A !important;
 }
-.stTabs [aria-selected="true"] p {
+.stTabs button[aria-selected="true"] *,
+.stTabs [aria-selected="true"] p,
+.stTabs [aria-selected="true"] div,
+.stTabs [aria-selected="true"] span {
   color: #0F766E !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
 }
 .stTabs [data-baseweb="tab-highlight"] {
   background-color: #0F766E !important;
