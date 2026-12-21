@@ -74,6 +74,7 @@ class IndoBERTForSarcasm(nn.Module):
         self.encoder = AutoModel.from_pretrained(
             model_name,
             use_kernels=False,
+            weights_only=False,
         )
         hidden = self.encoder.config.hidden_size
         self.dropout = nn.Dropout(dropout)
