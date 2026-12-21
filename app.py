@@ -26,7 +26,7 @@ st.set_page_config(
     page_title="IndoSarcasm | Deteksi Sarkasme",
     page_icon="🔎",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 # ----------------------------- Design -----------------------------
@@ -43,7 +43,13 @@ html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
  max-width:none !important; width:100% !important;
  padding:3.8rem clamp(1.1rem,4.2vw,5rem) 3rem !important;
 }
-[data-testid="stSidebar"], [data-testid="collapsedControl"] { display:none !important; }
+[data-testid="stSidebar"] { background:#102B3A; border-right:1px solid #244454; }
+[data-testid="stSidebar"] * { color:#EDF4F7; }
+[data-testid="stSidebar"] [data-testid="stMetric"] { background:#183B4B; border:1px solid #315565; border-radius:15px; }
+[data-testid="stSidebar"] [data-testid="stMetricLabel"] { color:#B9CCD4 !important; }
+[data-testid="stSidebar"] [data-testid="stMetricValue"] { color:#FFFFFF !important; }
+[data-testid="stSidebar"] hr { border-color:#355565; }
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] { color:#B9CCD4 !important; }
 [data-testid="stHeader"] { background:rgba(244,247,250,.94); }
 h1,h2,h3 { font-family:'Manrope','DM Sans',sans-serif !important; color:#172B3A; }
 p, label, .stMarkdown { color:#34495A; }
@@ -239,8 +245,8 @@ def section_header(kicker, title, description):
 # ----------------------------- Project heading -----------------------------
 st.markdown("""
 <div class="project-bar">
-  <div class="project-label"><span class="project-dot"></span> PROJEK DATA SCIENCE</div>
-  <div class="project-meta">Natural Language Processing · Bahasa Indonesia</div>
+  <div class="project-label"><span class="project-dot"></span> DATA SCIENCE</div>
+  <div class="project-meta">Data Science · Bahasa Indonesia</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -251,7 +257,7 @@ try:
 except Exception as exc:
     st.markdown("""
     <div class="hero">
-      <div class="hero-kicker">PROJEK DATA SCIENCE</div>
+      <div class="hero-kicker">DATA SCIENCE</div>
       <h1>IndoSarcasm Detector</h1>
       <p>Sistem klasifikasi sarkasme pada teks berbahasa Indonesia.</p>
     </div>
@@ -262,9 +268,36 @@ except Exception as exc:
         st.exception(exc)
     st.stop()
 
+# ----------------------------- Model information sidebar -----------------------------
+model_name = metadata.get("model_name", "indobenchmark/indobert-base-p1")
+method = str(metadata.get("method", "CE")).upper()
+source_dataset = str(metadata.get("source_dataset", "Twitter")).title()
+eval_score = metadata.get("validation_macro_f1")
+
+with st.sidebar:
+    st.markdown("# 🔎 IndoSarcasm")
+    st.caption("INDONESIAN SARCASM DETECTOR")
+    st.markdown("---")
+    st.markdown("**MODEL YANG DIGUNAKAN**")
+    st.markdown("### IndoBERT + " + method)
+    st.caption(f"Dataset sumber: {source_dataset}")
+    st.markdown(
+        f"<div style='font-size:.78rem;color:#C5D6DE;overflow-wrap:anywhere'>{html.escape(model_name)}</div>",
+        unsafe_allow_html=True,
+    )
+    st.markdown("---")
+    st.markdown("**METRIK EVALUASI**")
+    if eval_score is not None:
+        st.metric("Macro-F1", f"{float(eval_score):.4f}")
+    else:
+        st.caption("Metrik evaluasi tidak tersedia pada metadata.")
+    st.markdown("---")
+    st.caption("Klasifikasi teks bahasa Indonesia")
+    st.caption("Inferensi model dijalankan pada server.")
+
 st.markdown("""
 <div class="hero">
-  <div class="hero-kicker">PROJEK DATA SCIENCE · NATURAL LANGUAGE PROCESSING</div>
+  <div class="hero-kicker">DATA SCIENCE · BAHASA INDONESIA</div>
   <h1>Kenali sarkasme<br>di balik sebuah kalimat.</h1>
   <p>Analisis teks berbahasa Indonesia menggunakan model IndoBERT yang telah melalui
   proses fine-tuning untuk mengklasifikasikan indikasi sarkasme dan non-sarkasme.</p>
@@ -428,7 +461,7 @@ with tab_info:
     with left:
         with st.container(border=True):
             st.markdown("**TEKNOLOGI**")
-            st.write("- Natural Language Processing (NLP)")
+            st.write("- Data Science")
             st.write("- IndoBERT: `indobenchmark/indobert-base-p1`")
             st.write("- Klasifikasi teks biner")
             st.write("- Pemrosesan teks bahasa Indonesia")
@@ -443,7 +476,7 @@ with tab_info:
     st.markdown(f"**Model yang digunakan:** [IndoBERT](https://huggingface.co/indobenchmark/indobert-base-p1)")
 
 st.markdown(
-    '<div class="footer"><b>INDOSARCASM DETECTOR</b> &nbsp;·&nbsp; Projek Data Science'
-    '<br>Natural Language Processing · Bahasa Indonesia</div>',
+    '<div class="footer"><b>INDOSARCASM DETECTOR</b> &nbsp;·&nbsp; Data Science'
+    '<br>Data Science · Bahasa Indonesia</div>',
     unsafe_allow_html=True,
 )
