@@ -9,7 +9,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from huggingface_hub import hf_hub_download
-from transformers import AutoTokenizer, AutoModel
+from transformers import AutoTokenizer, AutoConfig, AutoModel
 
 
 # ============================================================
@@ -71,11 +71,8 @@ class IndoBERTForSarcasm(nn.Module):
     """Arsitektur sama dengan class pada Notebook 03."""
     def __init__(self, model_name, projection_dim=128, dropout=0.1):
         super().__init__()
-        self.encoder = AutoModel.from_pretrained(
-            model_name,
-            use_kernels=False,
-            weights_only=False,
-        )
+        config = AutoConfig.from_pretrained(model_name)
+        self.encoder = AutoModel.from_config(config)
         hidden = self.encoder.config.hidden_size
         self.dropout = nn.Dropout(dropout)
         self.classifier = nn.Linear(hidden, 2)
